@@ -46,7 +46,7 @@ $('logtime').onclick=()=>{day.minutes+=30;data.days[today]=day;save();render()};
 $('getpuzzle').onclick=async()=>{const p=$('puzzleinfo');p.textContent='Puzzle wird geladen …';try{const r=await fetch('https://lichess.org/api/puzzle/next',{headers:{Accept:'application/json'}});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();$('puzzlelink').href='https://lichess.org/training/'+j.puzzle.id;$('puzzlelink').textContent='Puzzle auf Lichess öffnen ↗';p.textContent='Thema: '+(j.puzzle.themes||[]).join(', ')+' · Rating: '+j.puzzle.rating; $('puzzledone').disabled=false}catch(e){p.textContent='Puzzle konnte nicht geladen werden. Öffne die Lichess-Puzzles direkt: https://lichess.org/training';$('puzzlelink').href='https://lichess.org/training';$('puzzlelink').textContent='Lichess-Puzzles öffnen ↗'}};
 $('puzzledone').onclick=()=>{data.xp+=15;day.checks.push(99);data.days[today]=day;save();$('puzzledone').disabled=true;render()};
 $('savenote').onclick=()=>{if(!$('opening').value.trim()||!$('note').value.trim())return;data.notes.push({title:$('opening').value.trim(),body:$('note').value.trim()});save();$('opening').value='';$('note').value='';renderNotes()};
-const game=new Chess();let selected=null;let engine=null;let engineWorkerUrl=null;let engineMode=false;let engineBusy=false;let pendingAnalysis=false;
+const game=new Chess();let selected=null;let engine=null;let engineWorkerUrl=null;let engineMode=false;let engineBusy=false;let engineReady=false;let pendingEngineMove=false;let pendingAnalysisStart=false;let pendingAnalysis=false;
 async function startEngine(){
  if(engine)return;
  try{
@@ -65,7 +65,7 @@ async function startEngine(){
    const line=String(e.data||'');
    if(line.startsWith('ENGINE_ERROR:')){$('enginestatus').textContent='Stockfish-Fehler: '+line.slice(13);engineBusy=false;return}
    if(line==='uciok'){engine.postMessage('isready');return}
-   if(line==='readyok'){$('enginestatus').textContent='Stockfish ist bereit.';return}
+   if(line==='readyok'){engineReady=true;$('enginestatus').textContent='Stockfish ist bereit.';if(pendingEngineMove){pendingEngineMove=false;engineMove()}if(pendingAnalysisStart){pendingAnalysisStart=false;beginAnalysis()}return}
    if(line.startsWith('info ')&&pendingAnalysis){
     const cp=line.match(/ score cp (-?\d+)/),mate=line.match(/ score mate (-?\d+)/);
     if(cp)$('feedback').textContent='Bewertung: '+(Number(cp[1])/100).toFixed(2)+' aus Sicht der Seite am Zug.';
@@ -85,9 +85,9 @@ async function startEngine(){
   engine.postMessage('uci');
  }catch(err){$('enginestatus').textContent='Stockfish konnte nicht geladen werden: '+(err.message||err);engine=null;engineBusy=false}
 }
-function engineMove(){if(!engineMode||game.isGameOver())return;startEngine();engineBusy=true;$('enginestatus').textContent='Stockfish berechnet seinen Zug …';engine.postMessage('setoption name Skill Level value '+$('enginelevel').value);engine.postMessage('position fen '+game.fen());engine.postMessage('go depth 11')}
+function engineMove(){if(!engineMode||game.isGameOver())return;if(!engine||!engineReady){pendingEngineMove=true;startEngine();return}engineBusy=true;$('enginestatus').textContent='Stockfish berechnet seinen Zug …';engine.postMessage('setoption name Skill Level value '+$('enginelevel').value);engine.postMessage('position fen '+game.fen());engine.postMessage('go depth 11')}
 $('enginegame').onclick=()=>{startEngine();engineMode=true;game.reset();selected=null;$('feedback').textContent='Du spielst Weiß. Stockfish antwortet nach deinem Zug.';draw();$('enginestatus').textContent='Partie gegen Stockfish gestartet.'};
-$('analyzeposition').onclick=()=>{startEngine();pendingAnalysis=true;engineMode=false;engineBusy=true;$('enginestatus').textContent='Stellung wird analysiert …';engine.postMessage('position fen '+game.fen());engine.postMessage('go depth 15')};
+function beginAnalysis(){if(!engine||!engineReady){pendingAnalysisStart=true;return}pendingAnalysis=true;engineMode=false;engineBusy=true;$('enginestatus').textContent='Stellung wird analysiert …';engine.postMessage('position fen '+game.fen());engine.postMessage('go depth 15')}$('analyzeposition').onclick=()=>{engineMode=false;startEngine();if(engineReady)beginAnalysis();else pendingAnalysisStart=true};
 const glyph={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
 function draw(){const board=$('board');board.innerHTML='';const rows=game.board();rows.forEach((row,r)=>row.forEach((piece,c)=>{const sq=document.createElement('div');sq.className='sq '+((r+c)%2?'dark':'light');const name='abcdefgh'[c]+(8-r);if(piece)sq.textContent=glyph[piece.color][piece.type];if(selected===name)sq.classList.add('sel');sq.onclick=()=>clickSquare(name);board.append(sq)}));$('turn').textContent=game.isGameOver()?'Partie beendet':(game.turn()==='w'?'Weiß':'Schwarz')+' am Zug';}
 function clickSquare(s){if(selected){try{const m=game.move({from:selected,to:s,promotion:'q'});if(m){$('feedback').textContent=m.san+' gespielt';selected=null;draw();if(engineMode&&game.turn()==='b')engineMove();return}}catch(e){} }const p=game.get(s);selected=p&&p.color===game.turn()?s:null;draw()}

@@ -188,7 +188,7 @@ async function startEngine(){
     engineBusy=false;
    }
   };
-  engine.onerror=e=>{$('enginestatus').textContent='Stockfish konnte nicht geladen werden: '+(e.message||'Worker-Fehler');engineBusy=false};
+  engine.onerror=e=>{const where=[e.filename||'',e.lineno?'Zeile '+e.lineno:'',e.colno?'Spalte '+e.colno:''].filter(Boolean).join(':');$('enginestatus').textContent='Stockfish-Workerfehler: '+(e.message||'Unbekannter Syntaxfehler')+(where?' ('+where+')':'');engineBusy=false};
   engine.postMessage('uci');
  }catch(err){engineLoading=false;$('enginestatus').textContent='Stockfish konnte nicht geladen werden: '+(err.message||err);engine=null;engineBusy=false}
 }

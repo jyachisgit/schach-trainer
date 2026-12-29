@@ -213,8 +213,8 @@ function finishAnalysis(){
  for(let i=1;i<analysisPositions.length;i++){
   const before=scoreWhite(analysisScores[i-1],analysisPositions[i-1].turn),after=scoreWhite(analysisScores[i],analysisPositions[i].turn),m=analysisPositions[i].move,loss=m.color==='w'?before-after:after-before;
   const label=loss>2?'Grober Fehler':loss>1?'Fehler':loss>.5?'Ungenauigkeit':loss<-.25?'Starker Zug':'Solider Zug';
-  const cls=loss>2?'bad':loss>1?'mistake':loss>.5?'inaccuracy':'good';
-  html+='<div class="analysis-row"><b>'+i+'. '+(m.color==='w'?'Weiß':'Schwarz')+' '+m.san+'</b><span class="'+cls+'">'+label+'</span><span class="small">Bewertungsverlust: '+Math.max(0,loss).toFixed(2)+'</span></div>';
+  const cls=loss>2?'bad':loss>1?'mistake':loss>.5?'inaccuracy':'good';let suggestion='';const pv=(analysisScores[i-1]&&analysisScores[i-1].pv||'').split(/\\s+/)[0];if(pv&&pv.length>=4){try{const pos=new Chess(analysisPositions[i-1].fen);const bm=pos.move({from:pv.slice(0,2),to:pv.slice(2,4),promotion:pv[4]||'q'});if(bm&&bm.san!==m.san)suggestion=' · Besser: '+bm.san}catch(e){}}
+  html+='<div class="analysis-row"><b>'+i+'. '+(m.color==='w'?'Weiß':'Schwarz')+' '+m.san+'</b><span class="'+cls+'">'+label+'</span><span class="small">Bewertungsverlust: '+Math.max(0,loss).toFixed(2)+suggestion+'</span></div>';
  }
  html+='</div>';if(analysisPositions.length===1)html+='<p>Noch keine Züge zum Analysieren vorhanden.</p>';
  $('analysis-results').innerHTML=html;$('enginestatus').textContent='Partieanalyse abgeschlossen ('+(analysisPositions.length-1)+' Halbzüge).';

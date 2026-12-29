@@ -35,6 +35,46 @@ input,select,textarea{background:#17130f;border-color:#725438;color:#f3e7d2}
 .move-list b{color:#e5c58d;margin-right:8px}
 #backupstatus{color:#c9b99c;font-size:13px}
 @media(max-width:760px){.play-layout{grid-template-columns:1fr}.eval-wrap{min-height:0}.eval-track{min-height:220px}#board{width:100%}}
+
+/* v2 visual overhaul: warm study-room palette */
+:root{font-family:Inter,"Avenir Next",Arial,sans-serif!important;color:#e9dfcf!important;background:#15110e!important;color-scheme:dark}
+body{background:linear-gradient(180deg,#211811 0,#15110e 360px)!important;min-height:100vh}
+header{background:#211811!important;border-bottom:1px solid #6b5035!important;padding:25px max(5vw,24px)!important}
+header h1{font-family:Georgia,serif!important;font-size:30px!important;font-weight:500!important;letter-spacing:.04em!important;color:#e9d2a8!important}
+header p{font-size:13px!important;letter-spacing:.04em!important;color:#b8a184!important}
+.wrap{max-width:1320px!important;margin:34px auto!important}
+.stats{gap:16px!important}
+.card{background:#241c15!important;border:1px solid #493725!important;border-radius:5px!important;padding:21px!important;box-shadow:0 12px 30px #0003!important}
+.stat strong{font-family:Georgia,serif!important;font-size:34px!important;color:#e8d0a6!important}
+.tabs{gap:4px!important;border-bottom:1px solid #60472e!important;padding-bottom:10px!important}
+.tabs button,button{background:#302419!important;border:1px solid #60472e!important;border-radius:3px!important;color:#e8dcc8!important;padding:11px 16px!important;font-size:13px!important;letter-spacing:.02em!important}
+.tabs button.active,button.primary{background:#c39b61!important;border-color:#c39b61!important;color:#21170f!important}
+button:hover{filter:brightness(1.13)!important}
+h2,h3{font-family:Georgia,serif!important;font-weight:500!important;color:#ead6b4!important}
+.muted,.small{color:#b4a18a!important}
+input,select,textarea{background:#17120e!important;border:1px solid #62492f!important;border-radius:3px!important;color:#eee2cf!important}
+#play>.card{padding:26px!important}
+#play h2{font-size:28px!important;margin:0 0 7px!important}
+.play-layout{grid-template-columns:minmax(400px, min(58vw,680px)) minmax(270px,1fr)!important;gap:28px!important}
+.board-line{gap:12px!important;align-items:stretch!important}
+#board{width:min(100%,650px)!important;aspect-ratio:1!important;border:14px solid #4b2d1b!important;border-radius:2px!important;box-shadow:0 5px 0 #21140c,0 16px 35px #0008!important;overflow:hidden!important;background:#4b2d1b!important}
+.sq{display:grid!important;place-items:center!important;font-family:"DejaVu Sans",Arial,sans-serif!important;font-size:clamp(30px,5vw,64px)!important;line-height:1!important}
+.sq.light{background:#e8d7b6!important;color:#20170f!important}
+.sq.dark{background:#93643f!important;color:#1b120b!important}
+.sq.sel{outline:4px solid #d5a846!important;outline-offset:-4px!important}
+.sq.last{box-shadow:inset 0 0 0 999px #d7ad4c66!important}
+.sq.legal:after{width:20%!important;height:20%!important;background:#24180f88!important}
+.coord{font-family:Arial,sans-serif!important;font-size:10px!important;color:#4b3825!important;font-weight:700!important}
+.eval-wrap{width:25px!important;min-height:0!important;gap:5px!important;flex-direction:column!important}
+.eval-track{width:20px!important;min-height:0!important;flex:1!important;border:1px solid #7d684b!important;background:#211b16!important}
+.eval-white{background:linear-gradient(#fffdf4,#d8d0bd)!important}
+.eval-label{font-size:11px!important;writing-mode:horizontal-tb!important;transform:none!important;text-align:center!important;color:#d9c49e!important}
+.move-list{background:#19140f!important;border:1px solid #4c3928!important;border-radius:3px!important;min-height:170px!important;max-height:360px!important}
+#feedback{color:#d9c49e!important}
+#turn{font-family:Georgia,serif!important;font-size:19px!important;color:#e8d0a6!important}
+#backup .card{max-width:800px}
+footer{color:#9e8c75!important;border-top:1px solid #463323!important;padding-top:18px}
+@media(max-width:850px){.play-layout{grid-template-columns:1fr!important}.board-line{max-width:100%}#board{width:100%!important}}
 </style>
 </head>
 <body>

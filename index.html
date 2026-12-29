@@ -47,7 +47,44 @@ $('getpuzzle').onclick=async()=>{const p=$('puzzleinfo');p.textContent='Puzzle w
 $('puzzledone').onclick=()=>{data.xp+=15;day.checks.push(99);data.days[today]=day;save();$('puzzledone').disabled=true;render()};
 $('savenote').onclick=()=>{if(!$('opening').value.trim()||!$('note').value.trim())return;data.notes.push({title:$('opening').value.trim(),body:$('note').value.trim()});save();$('opening').value='';$('note').value='';renderNotes()};
 const game=new Chess();let selected=null;let engine=null;let engineWorkerUrl=null;let engineMode=false;let engineBusy=false;let pendingAnalysis=false;
-function startEngine(){if(engine)return;try{const workerCode="self.Module={locateFile:(p)=>'https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/'+p};importScripts('https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js');";engineWorkerUrl=URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'}));engine=new Worker(engineWorkerUrl);engine.onmessage=e=>{const line=String(e.data||'');if(line==='uciok'){engine.postMessage('isready');return}if(line==='readyok'){if(engineWorkerUrl){URL.revokeObjectURL(engineWorkerUrl);engineWorkerUrl=null}$('enginestatus').textContent='Stockfish ist bereit.';return}if(line.startsWith('info ')&&pendingAnalysis){const cp=line.match(/ score cp (-?\d+)/),mate=line.match(/ score mate (-?\d+)/);if(cp)$('feedback').textContent='Bewertung: '+(Number(cp[1])/100).toFixed(2)+' aus Sicht der Seite am Zug.';if(mate)$('feedback').textContent='Bewertung: Matt in '+mate[1]+' Zügen (Seite am Zug).';}if(line.startsWith('bestmove ')){const move=line.split(/\s+/)[1];if(pendingAnalysis){pendingAnalysis=false;$('enginestatus').textContent='Stellungsanalyse abgeschlossen.';return}if(engineMode&&move&&move!=='(none)'){try{game.move({from:move.slice(0,2),to:move.slice(2,4),promotion:move[4]||'q'});$('feedback').textContent='Stockfish spielt '+move+'.';draw()}catch(err){$('feedback').textContent='Engine-Zug konnte nicht ausgeführt werden.'}}engineBusy=false}};engine.onerror=()=>{$('enginestatus').textContent='Stockfish konnte nicht geladen werden. Prüfe die Internetverbindung oder lade die Seite neu.';engineBusy=false};engine.postMessage('uci');$('enginestatus').textContent='Stockfish wird geladen …'}catch(err){$('enginestatus').textContent='Stockfish konnte nicht gestartet werden.'}}
+async function startEngine(){
+ if(engine)return;
+ try{
+  $('enginestatus').textContent='Stockfish wird geladen …';
+  const base='https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/';
+  const response=await fetch(base+'stockfish-nnue-16-single.js');
+  if(!response.ok)throw Error('Engine-Datei: HTTP '+response.status);
+  let source=await response.text();
+  source=source.replace(/import\.meta\.url/g,JSON.stringify(base+'stockfish-nnue-16-single.js'))
+    .replace(/stockfish-nnue-16-single\.wasm/g,base+'stockfish-nnue-16-single.wasm')
+    .replace(/stockfish-nnue-16-single\.nnue/g,base+'stockfish-nnue-16-single.nnue');
+  const adapter=source+'\n;Stockfish().then(function(sf){sf.addMessageListener(function(msg){postMessage(msg)});self.onmessage=function(ev){sf.postMessage(ev.data)}}).catch(function(err){postMessage("ENGINE_ERROR: "+String(err))});';
+  engineWorkerUrl=URL.createObjectURL(new Blob([adapter],{type:'text/javascript'}));
+  engine=new Worker(engineWorkerUrl);
+  engine.onmessage=e=>{
+   const line=String(e.data||'');
+   if(line.startsWith('ENGINE_ERROR:')){$('enginestatus').textContent='Stockfish-Fehler: '+line.slice(13);engineBusy=false;return}
+   if(line==='uciok'){engine.postMessage('isready');return}
+   if(line==='readyok'){$('enginestatus').textContent='Stockfish ist bereit.';return}
+   if(line.startsWith('info ')&&pendingAnalysis){
+    const cp=line.match(/ score cp (-?\d+)/),mate=line.match(/ score mate (-?\d+)/);
+    if(cp)$('feedback').textContent='Bewertung: '+(Number(cp[1])/100).toFixed(2)+' aus Sicht der Seite am Zug.';
+    if(mate)$('feedback').textContent='Bewertung: Matt in '+mate[1]+' Zügen (Seite am Zug).';
+   }
+   if(line.startsWith('bestmove ')){
+    const move=line.split(/\s+/)[1];
+    if(pendingAnalysis){pendingAnalysis=false;$('enginestatus').textContent='Stellungsanalyse abgeschlossen.';engineBusy=false;return}
+    if(engineMode&&move&&move!=='(none)'){
+     try{game.move({from:move.slice(0,2),to:move.slice(2,4),promotion:move[4]||'q'});$('feedback').textContent='Stockfish spielt '+move+'.';draw()}
+     catch(err){$('feedback').textContent='Engine-Zug konnte nicht ausgeführt werden.'}
+    }
+    engineBusy=false;
+   }
+  };
+  engine.onerror=e=>{$('enginestatus').textContent='Stockfish konnte nicht geladen werden: '+(e.message||'Worker-Fehler');engineBusy=false};
+  engine.postMessage('uci');
+ }catch(err){$('enginestatus').textContent='Stockfish konnte nicht geladen werden: '+(err.message||err);engine=null;engineBusy=false}
+}
 function engineMove(){if(!engineMode||game.isGameOver())return;startEngine();engineBusy=true;$('enginestatus').textContent='Stockfish berechnet seinen Zug …';engine.postMessage('setoption name Skill Level value '+$('enginelevel').value);engine.postMessage('position fen '+game.fen());engine.postMessage('go depth 11')}
 $('enginegame').onclick=()=>{startEngine();engineMode=true;game.reset();selected=null;$('feedback').textContent='Du spielst Weiß. Stockfish antwortet nach deinem Zug.';draw();$('enginestatus').textContent='Partie gegen Stockfish gestartet.'};
 $('analyzeposition').onclick=()=>{startEngine();pendingAnalysis=true;engineMode=false;engineBusy=true;$('enginestatus').textContent='Stellung wird analysiert …';engine.postMessage('position fen '+game.fen());engine.postMessage('go depth 15')};
